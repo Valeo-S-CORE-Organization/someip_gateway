@@ -326,6 +326,7 @@ git_override(
         "//third_party/score_communication:proxy_usage_marker_order.patch",
         "//third_party/score_communication:service_discovery_event_order.patch",
         "//third_party/score_communication:share_json_schema_validator.patch",
+        "//third_party/score_communication:lola_release_skeleton_shm_on_stop_offer.patch",
     ],
     remote = "https://github.com/eclipse-score/communication.git",
 )

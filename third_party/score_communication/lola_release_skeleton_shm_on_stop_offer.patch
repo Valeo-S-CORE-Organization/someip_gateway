@@ -1,0 +1,88 @@
+diff --git a/score/mw/com/impl/bindings/lola/skeleton.cpp b/score/mw/com/impl/bindings/lola/skeleton.cpp
+index b820f489ef..14a7d863fc 100644
+--- a/score/mw/com/impl/bindings/lola/skeleton.cpp
++++ b/score/mw/com/impl/bindings/lola/skeleton.cpp
+@@ -163,7 +163,8 @@ Skeleton::ShmReuseStrategy Skeleton::DetermineShmReuseStrategy(
+     }
+ 
+     // If we cannot lock the usage marker file, proxies are still using the previous SHM region.
+-    // This means the previous skeleton crashed while proxies were subscribed, so we reuse the existing SHM.
++    // This means the previous skeleton crashed, or a skeleton (this one or a previous one) stopped offering, while
++    // proxies were subscribed and the proxies are still subscribed. In both cases, we reuse the existing SHM.
+     return ShmReuseStrategy::kReuseExistingShm;
+ }
+ 
+@@ -488,7 +489,13 @@ auto Skeleton::PrepareStopOffer(std::optional<UnregisterShmObjectTraceCallback>
+             score::mw::log::LogInfo("lola")
+                 << "Skeleton::PrepareStopOffer(): Could not exclusively lock service instance usage "
+                    "marker file indicating that some proxies are still subscribed. Will not remove shared memory.";
+-            return;
++            // Proxies still use the shared memory, so we release our shared_ptrs to the SharedMemoryResource, so
++            // that the lifetime of the resource is now dependent on the connected proxies. If the proxies are alive
++            // when we reoffer, then we can reopen the region (which will either return a copy of that proxy's
++            // shared_ptr to the resource if it's in the same process or will reopen the region if the proxy is in
++            // another process). If the proxies are not alive when we reoffer, then we can recreate the region.
++            memory_manager_.ReleaseSharedMemory();
++            break;
+ 
+         case ShmRemovalStrategy::kRemoveMarkerFileOnly:
+             score::mw::log::LogDebug("lola")
+diff --git a/score/mw/com/impl/bindings/lola/skeleton_memory_manager.cpp b/score/mw/com/impl/bindings/lola/skeleton_memory_manager.cpp
+index 87d1a6bfb9..56d2faeea2 100644
+--- a/score/mw/com/impl/bindings/lola/skeleton_memory_manager.cpp
++++ b/score/mw/com/impl/bindings/lola/skeleton_memory_manager.cpp
+@@ -285,6 +285,11 @@ void SkeletonMemoryManager::RemoveSharedMemory()
+     RemoveMemoryIfExists(data_control_asil_path_);
+     RemoveMemoryIfExists(data_storage_path_);
+ 
++    ReleaseSharedMemory();
++}
++
++void SkeletonMemoryManager::ReleaseSharedMemory()
++{
+     storage_resource_.reset();
+     control_qm_resource_.reset();
+     control_asil_resource_.reset();
+diff --git a/score/mw/com/impl/bindings/lola/skeleton_memory_manager.h b/score/mw/com/impl/bindings/lola/skeleton_memory_manager.h
+index a025ac51f7..c189be54e7 100644
+--- a/score/mw/com/impl/bindings/lola/skeleton_memory_manager.h
++++ b/score/mw/com/impl/bindings/lola/skeleton_memory_manager.h
+@@ -133,12 +133,19 @@ class SkeletonMemoryManager final
+     /// \brief Remove the control and data shared memory regions
+     void RemoveSharedMemory();
+ 
++    /// \brief Releases the skeleton's shared_ptrs to the control and data SharedMemoryResources without unlinking
++    ///        the shared memory regions or removing them from the process's map of currently opened regions in
++    ///        SharedMemoryFactory. This allows the regions to be reopened if a proxy is still connected when
++    ///        re-offering, or destroyed and recreated if no connected proxies remain.
++    void ReleaseSharedMemory();
++
+     /// \brief Removes stale shared memory artefacts from the filesystem in case a process crashed while creating a
+     ///        SharedMemoryResource.
+     void RemoveStaleSharedMemoryArtefacts() const;
+ 
+     /// \brief Cleans up all allocated slots for this SkeletonEvent of any previous running instance
+-    /// \details Note: Only invoke _after_ a crash was detected!
++    /// \details Note: Only invoke after reopening a shm region that proxies still use, i.e. after a crash or after a
++    ///          StopOffer while proxies were subscribed!
+     void CleanupSharedMemoryAfterCrash();
+ 
+     /// \brief Resets internal state of SkeletonMemoryManager.
+diff --git a/score/mw/com/impl/bindings/lola/skeleton_test.cpp b/score/mw/com/impl/bindings/lola/skeleton_test.cpp
+index 048b82e2ae..273cee8aa6 100644
+--- a/score/mw/com/impl/bindings/lola/skeleton_test.cpp
++++ b/score/mw/com/impl/bindings/lola/skeleton_test.cpp
+@@ -751,9 +751,10 @@ TEST_F(SkeletonPrepareStopOfferFixture, PrepareStopOfferDoesNotRemoveSharedMemor
+     const auto after_shared_memory_control_qm_usage_counter = control_qm_shared_memory_resource_mock_.use_count();
+     const auto after_shared_memory_data_usage_counter = data_shared_memory_resource_mock_.use_count();
+ 
+-    // Then the shared memory shared pointers in the skeleton will not be destroyed in PrepareStopOffer
+-    EXPECT_EQ(after_shared_memory_control_qm_usage_counter, before_shared_memory_control_qm_usage_counter);
+-    EXPECT_EQ(after_shared_memory_data_usage_counter, before_shared_memory_data_usage_counter);
++    // Then the skeleton drops its shared pointers to the shared memory (without removing it), so that a later
++    // PrepareOffer() of the same skeleton starts like a newly created skeleton
++    EXPECT_EQ(after_shared_memory_control_qm_usage_counter, before_shared_memory_control_qm_usage_counter - 1);
++    EXPECT_EQ(after_shared_memory_data_usage_counter, before_shared_memory_data_usage_counter - 1);
+ }
+ 
+ TEST_F(SkeletonPrepareStopOfferFixture, PrepareStopOfferDoesNotRemoveUsageMarkerFileIfUsageMarkerFileCannotBeLocked)
