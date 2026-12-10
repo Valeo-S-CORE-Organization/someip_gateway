@@ -1,6 +1,4 @@
-load("//quality/unit_testing:unit_testing.bzl", "cc_unit_test")
-
-cc_unit_test(
+cc_test(
     name = "native_abi_test",
     srcs = ["NativeAbiTest.cpp"],
     copts = ["-I."],
@@ -13,5 +11,6 @@ cc_unit_test(
         "//score/dds_gateway/include/gatewayd/serialization:serialization_headers",
         "@score_baselibs//score/json:json_parser",
         "@score_communication//score/mw/com:com",
+        "@googletest//:gtest_main",
     ],
 )

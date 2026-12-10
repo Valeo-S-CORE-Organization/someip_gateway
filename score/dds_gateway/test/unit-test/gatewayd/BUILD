@@ -1,6 +1,4 @@
-load("//quality/unit_testing:unit_testing.bzl", "cc_unit_test")
-
-cc_unit_test(
+cc_test(
     name = "gatewayd_test",
     srcs = [
         "ConfigParserTest.cpp",
@@ -20,5 +18,6 @@ cc_unit_test(
         "//score/dds_gateway/src/configparser:configparser_lib",
         "//score/dds_gateway/include/configparser:configparser_headers",
         "@score_baselibs//score/json:json_parser",
+        "@googletest//:gtest_main",
     ],
 )
