@@ -1,7 +1,6 @@
 cc_test(
     name = "native_abi_test",
     srcs = ["NativeAbiTest.cpp"],
-    copts = ["-I."],
     deps = [
         "//score/dds_gateway/src/types:type_lib",
         "//score/dds_gateway/src/types:type_registry_lib",
