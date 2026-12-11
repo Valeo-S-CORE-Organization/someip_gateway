@@ -104,7 +104,7 @@ score::Result<std::unique_ptr<DdsSubscribeService>> DdsSubscribeService::Create(
             service->route_contexts_.push_back(std::move(ctx));
             service->readers_.push_back(std::move(reader));
         }
-        
+
         auto it = service_indices.find(route.service);
         if (it == service_indices.end()) {
             score::mw::log::LogError() << "[ddsd] Missing service index for route: "

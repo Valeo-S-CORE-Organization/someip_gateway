@@ -1,5 +1,5 @@
 # *******************************************************************************
-# Copyright (c) 2024 Your Name/Company
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
 #
 # See the NOTICE file(s) distributed with this work for additional
 # information regarding copyright ownership.
@@ -37,7 +37,7 @@ cmake(
         "BUILD_EXAMPLES": "OFF",
         "BUILD_TESTING": "OFF",
         "ENABLE_ICEORYX": "OFF",
-        "ENABLE_TYPE_DISCOVERY": "ON", 
+        "ENABLE_TYPE_DISCOVERY": "ON",
         "ENABLE_TYPELIB": "ON",
         "BUILD_IDLC": "OFF",
     },

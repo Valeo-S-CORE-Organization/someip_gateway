@@ -532,7 +532,7 @@ void LocalServiceManager::HandleOffer(Entry& entry) {
 
     auto& state = snapshot_[entry.snapshot_index];
     state.ready_to_publish = true;
-    
+
     (void)PublishSnapshotEntry(
         entry.snapshot_index,
         connection_epoch_);

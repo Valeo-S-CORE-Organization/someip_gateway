@@ -33,7 +33,7 @@ namespace {
 // Named constants instead of literal magic numbers
 constexpr service::ProviderId kDefaultGatewaydProviderId{20001U};
 constexpr service::ProviderId kDefaultDdsdProviderId{20002U};
-constexpr std::uint32_t kDefaultQueueDepth{1U}; 
+constexpr std::uint32_t kDefaultQueueDepth{1U};
 
 
 /**
