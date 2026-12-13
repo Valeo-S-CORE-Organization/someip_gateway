@@ -71,6 +71,27 @@ cc_binary(
     ],
 )
 
+# Cycling provider (provider variant C1): offers probe/Probe1 and switches OfferService() /
+# StopOfferService() every 1000 ms for 100 cycles, then stays offered and keeps sending.
+cc_binary(
+    name = "cycling_s1_offered_1000ms",
+    testonly = True,
+    srcs = [
+        "cycling_provider.cpp",
+        "probe_interface.h",
+    ],
+    local_defines = [
+        "CYCLING_SERVICE=1",
+        "CYCLING_START_OFFERED=1",
+        "CYCLING_DWELL_MS=1000",
+        "CYCLING_CYCLES=100",
+    ],
+    deps = [
+        "@score_baselibs//score/mw/log:log",
+        "@score_communication//score/mw/com:com",
+    ],
+)
+
 # The fake ddsd: the real SocomTransport in the ddsd role, without DDS; it prints the link, the
 # availability of gatewayd's services and every CDR sample it receives.
 cc_binary(
